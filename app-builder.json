@@ -1,0 +1,21 @@
+{
+  "name": "zeropad",
+  "displayName": "ZeroPad",
+  "version": "1.0.0",
+  "architecture": "arm64",
+  "license": "MIT",
+  "entry": "/usr/share/APPLaunch/applications/zeropad.desktop",
+  "icon": "assets/zeropad_icon.png",
+  "store": {
+    "title": "ZeroPad",
+    "summary": "Wireless mini Stream Deck controller (4x10 keys) for CardputerZero.",
+    "categories": ["System Tools", "Hardware & IoT"],
+    "share_code": "ZPAD",
+    "screenshots": [
+      "screenshots/01_media.png",
+      "screenshots/02_office.png",
+      "screenshots/03_dev.png",
+      "screenshots/04_sys.png"
+    ]
+  }
+}
