@@ -19,6 +19,7 @@ KEY_MAP = {
     14: ("BACK", ""),
     16: ("BACK", "q"),
     15: ("TAB", ""),
+    35: ("HELP", "h"),
     28: ("OK", ""),
     96: ("OK", ""),
     57: ("OK", " "),
@@ -120,6 +121,10 @@ def run_fb(app, fb_path: str = "/dev/fb0", fps: int = 15) -> None:
                             if et == EV_KEY and val == 1 and code in KEY_MAP:
                                 name, ch = KEY_MAP[code]
                                 if name == "BACK":
+                                    if getattr(app, "show_guide", False):
+                                        app.show_guide = False
+                                        dirty = True
+                                        continue
                                     running["ok"] = False
                                     break
                                 app.on_key(name, ch)
