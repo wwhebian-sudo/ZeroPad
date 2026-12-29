@@ -12,11 +12,12 @@ from PIL import Image, ImageTk
 from zeropad.client import PadClient
 from zeropad.config import Config
 from zeropad.gfx import HEIGHT, WIDTH, render_deck
+from zeropad.lan_setup import get_local_ip, start_setup_server
 from zeropad.theme import THEME_ORDER, get_theme
 
 
 class ZeroPadApp:
-    def __init__(self, server_url: str = "", theme_override: str = ""):
+    def __init__(self, server_url: str = "", theme_override: str = "", start_lan: bool = True):
         self.config = Config.load()
         if server_url:
             self.config.server_url = server_url
@@ -28,9 +29,13 @@ class ZeroPadApp:
         self.flash_timer = 0.0
         self.toast_msg = ""
         self.toast_until = 0.0
+        self.show_guide = False
+        self.local_ip = get_local_ip()
         self._poll_acc = 2.0
         self.client = PadClient(self.config.server_url)
         self.client.on_scenes_update = self._apply_scenes
+        if start_lan:
+            start_setup_server(8888)
 
     def _apply_scenes(self, scenes):
         if isinstance(scenes, list) and scenes:
@@ -61,6 +66,13 @@ class ZeroPadApp:
         self.client.trigger_async(action, label, lambda ok, msg: self._toast(msg, 1.4))
 
     def on_key(self, name: str, ch: str = ""):
+        if name == "HELP":
+            self.show_guide = not self.show_guide
+            return
+        if self.show_guide:
+            if name in ("OK", "BACK"):
+                self.show_guide = False
+            return
         if name == "TAB":
             self.scene_idx = (self.scene_idx + 1) % len(self.config.scenes)
             self.sel_idx = 0
@@ -98,24 +110,22 @@ class ZeroPadApp:
             pc_status=self.client.status,
             toast_msg=msg,
             clock_str=datetime.datetime.now().strftime("%H:%M"),
+            show_guide=self.show_guide,
+            local_ip=self.local_ip,
         )
 
 
 def render_screenshots(out_dir: str):
     os.makedirs(out_dir, exist_ok=True)
-    app = ZeroPadApp()
+    app = ZeroPadApp(start_lan=False)
     shots = [
-        ("01_media.png", 0, 0, -1, 0.0, "teal"),
-        ("02_office.png", 1, 4, 4, 0.9, "violet"),
-        ("03_dev.png", 2, 1, -1, 0.0, "mint"),
-        ("04_sys.png", 3, 6, -1, 0.0, "amber"),
+        ("01_media.png", 0, 0, -1, 0.0, "teal", False),
+        ("02_office.png", 1, 4, 4, 0.9, "violet", False),
+        ("03_dev.png", 2, 1, -1, 0.0, "mint", False),
+        ("04_sys.png", 3, 6, -1, 0.0, "amber", False),
+        ("05_guide.png", 0, 0, -1, 0.0, "teal", True),
     ]
-    for fn, sc, sel, fl, fa, th in shots:
-        app.scene_idx = sc
-        app.sel_idx = sel
-        app.flash_idx = fl
-        app.flash_timer = 0.28 * fa
-        app.config.theme = th
+    for fn, sc, sel, fl, fa, th, gd in shots:
         img = render_deck(
             theme=get_theme(th),
             scenes=app.config.scenes,
@@ -123,10 +133,12 @@ def render_screenshots(out_dir: str):
             sel_idx=sel,
             flash_idx=fl,
             flash_alpha=fa,
-            connected=True,
-            pc_status={"cpu": 31, "ram": 52, "muted": False},
+            connected=not gd,
+            pc_status={"cpu": 31 if not gd else 0, "ram": 52, "muted": False},
             toast_msg="已触发: 复制 (Ctrl+C)" if fl >= 0 else "",
             clock_str=datetime.datetime.now().strftime("%H:%M"),
+            show_guide=gd,
+            local_ip="192.168.31.232",
         )
         p = os.path.join(out_dir, fn)
         img.save(p)  # Native 320x170 ready for CardputerZero store!
@@ -149,6 +161,8 @@ def run_gui(scale: int = 3, server: str = "", theme: str = ""):
         if s == "F12":
             root.destroy(); return
         if s == "Tab": app.on_key("TAB")
+        elif s in ("h", "H"): app.on_key("HELP")
+        elif s == "Escape": app.on_key("BACK")
         elif s in ("Up", "w", "W", "f", "F"): app.on_key("UP")
         elif s in ("Down", "s", "S", "x", "X"): app.on_key("DOWN")
         elif s in ("Left", "a", "A", "z", "Z"): app.on_key("LEFT")
