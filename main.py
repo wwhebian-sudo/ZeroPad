@@ -30,6 +30,9 @@ class ZeroPadApp:
         self.toast_msg = ""
         self.toast_until = 0.0
         self.show_guide = False
+        self._guide_auto_shown = False
+        self._guide_dismissed = False
+        self._start_time = time.time()
         self.local_ip = get_local_ip()
         self._poll_acc = 2.0
         self.client = PadClient(self.config.server_url)
@@ -68,10 +71,13 @@ class ZeroPadApp:
     def on_key(self, name: str, ch: str = ""):
         if name == "HELP":
             self.show_guide = not self.show_guide
+            if not self.show_guide:
+                self._guide_dismissed = True
             return
         if self.show_guide:
             if name in ("OK", "BACK"):
                 self.show_guide = False
+                self._guide_dismissed = True
             return
         if name == "TAB":
             self.scene_idx = (self.scene_idx + 1) % len(self.config.scenes)
@@ -98,6 +104,16 @@ class ZeroPadApp:
         if self._poll_acc >= 2.0:
             self._poll_acc = 0.0
             self.client.poll_async()
+        # Smart auto-popup: if still disconnected 1.5s after launch, show guide once.
+        # Auto-dismiss the instant PC connects!
+        if self.client.connected:
+            if self.show_guide:
+                self.show_guide = False
+            self._guide_dismissed = False
+            self._guide_auto_shown = False
+        elif not self._guide_auto_shown and not self._guide_dismissed and (time.time() - self._start_time) >= 1.5:
+            self.show_guide = True
+            self._guide_auto_shown = True
         msg = self.toast_msg if time.time() < self.toast_until else ""
         return render_deck(
             theme=get_theme(self.config.theme),
