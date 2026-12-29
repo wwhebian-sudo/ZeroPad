@@ -150,6 +150,8 @@ def render_deck(
     pc_status: dict,
     toast_msg: str,
     clock_str: str,
+    show_guide: bool = False,
+    local_ip: str = "127.0.0.1",
 ) -> Image.Image:
     img = Image.new("RGB", (WIDTH, HEIGHT), theme.bg)
     d = ImageDraw.Draw(img)
@@ -247,14 +249,29 @@ def render_deck(
     else:
         fk = get_font(8, bold=True)
         fl = get_font(9)
-        hints = [("1-0", "秒触发"), ("F/Z/X/C", "选格"), ("TAB", "换页"), ("ESC", "退出")]
+        hints = [("1-0", "触发"), ("F/Z/X/C", "选格"), ("TAB", "换页"), ("H", "指南")]
         hx = 7
         for key, txt in hints:
             kw = int(d.textlength(key, font=fk)) + 6
             d.rounded_rectangle((hx, yb + 3, hx + kw, yb + 14), radius=2, fill=theme.card_hi, outline=theme.border)
-            d.text((hx + 3, yb + 3), key, font=fk, fill=theme.accent)
+            d.text((hx + 3, yb + 3), key, font=fk, fill=theme.warn if (key == "H" and not connected) else theme.accent)
             hx += kw + 3
             d.text((hx, yb + 2), txt, font=fl, fill=theme.text_dim)
-            hx += int(d.textlength(txt, font=fl)) + 9
+            hx += int(d.textlength(txt, font=fl)) + 11
+
+    if show_guide:
+        d.rounded_rectangle((12, TOP_H + 6, WIDTH - 12, HEIGHT - BOT_H - 6), radius=10, fill=(10, 16, 22), outline=theme.accent, width=2)
+        d.text((24, TOP_H + 14), "PC 伴侣未连接 · 3 步极速上手", font=get_font(11, bold=True), fill=theme.accent)
+        d.line([(20, TOP_H + 34), (WIDTH - 20, TOP_H + 34)], fill=theme.border)
+        fg = get_font(9)
+        fm = get_font(10, bold=True, mono=True)
+        d.text((24, TOP_H + 41), "1. 电脑与 Zero 连接同一个 WiFi", font=fg, fill=theme.text)
+        d.text((24, TOP_H + 58), "2. 电脑浏览器打开以下地址下载 PC 端：", font=fg, fill=theme.text)
+        url_box = f"http://{local_ip}:8888"
+        d.rounded_rectangle((24, TOP_H + 74, WIDTH - 24, TOP_H + 94), radius=5, fill=theme.card_hi, outline=theme.accent)
+        uw = int(d.textlength(url_box, font=fm))
+        d.text(((WIDTH - uw) // 2, TOP_H + 78), url_box, font=fm, fill=theme.ok)
+        d.text((24, TOP_H + 101), "3. 解压双击 Start_ZeroPad.bat 自动连接", font=fg, fill=theme.text_dim)
+        d.text((WIDTH - 78, TOP_H + 15), "H/ESC 关闭", font=get_font(8), fill=theme.text_dim)
 
     return img
