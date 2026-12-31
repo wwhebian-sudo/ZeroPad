@@ -1,3 +1,15 @@
+<!-- en-overview-added -->
+> **English Overview** · *Full Chinese documentation is preserved below.*
+
+# ZeroPad
+
+Wireless mini Stream Deck (4×10 keys) for **M5Stack CardputerZero** with UDP auto-discovery and built-in LAN web key editor.
+
+- **Hardware / Platform**: M5Stack CardputerZero (ARM64 Linux, 320×170)
+- **Author**: [Hebian (`wwhebian-sudo`)](https://github.com/wwhebian-sudo)
+
+---
+
 # ZeroPad 零控台 — CardputerZero 无线迷你 Stream Deck
 
 把你的 **M5Stack CardputerZero**（`320×170` LCD + 46 键键盘）变成摆在电脑旁边的 **无线 Stream Deck 快捷控制台**！
